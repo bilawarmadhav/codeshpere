@@ -1,0 +1,463 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Download, Activity, Plus, RotateCcw, ShieldOff, Trash2, ChevronDown, X, AlertTriangle, ChevronLeft } from 'lucide-react';
+import api from '../utils/axios';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+
+const formatTimeLeft = (ms: number) => {
+  if (ms <= 0) return '00:00:00';
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600).toString().padStart(2, '0');
+  const m = Math.floor((s % 3600) / 60).toString().padStart(2, '0');
+  const sec = (s % 60).toString().padStart(2, '0');
+  return `${h}:${m}:${sec}`;
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  active:    'bg-green-500/20 text-green-400 border-green-500/40',
+  idle:      'bg-gray-700/50 text-gray-400 border-gray-600/40',
+  expired:   'bg-red-500/20 text-red-400 border-red-500/40',
+  completed: 'bg-blue-500/20 text-blue-400 border-blue-500/40',
+  blocked:   'bg-orange-600/20 text-orange-400 border-orange-500/40',
+  reset:     'bg-purple-500/20 text-purple-400 border-purple-500/40',
+};
+const STATUS_OPTIONS = ['active', 'idle', 'expired', 'completed', 'blocked', 'reset'];
+
+// ─── Modal types ──────────────────────────────────────────────────────────────
+type ModalType = 'addTime' | 'resetSession' | 'changeStatus' | 'clearLogs' | null;
+
+interface ModalState {
+  type: ModalType;
+  team?: any;
+}
+
+// ─── Log Helper ───────────────────────────────────────────────────────────────
+const parseLog = (log: any) => {
+  let meta: any = {};
+  try { meta = JSON.parse(log.metadata || '{}'); } catch (e) {}
+  let desc = '';
+  let detail = '';
+
+  switch (log.action) {
+    case 'LOGIN':            desc = 'Session initialized'; break;
+    case 'FILE_OPENED':      desc = 'Opened archive fragment'; detail = meta.file; break;
+    case 'WRONG_OPEN_ATTEMPT': desc = 'Failed password attempt'; detail = meta.file; break;
+    case 'CORRECT_ANSWER':   desc = 'Recovered signal correctly'; detail = `${meta.file} | +${meta.points} PTS`; break;
+    case 'WRONG_ANSWER':     desc = 'Incorrect signal submitted'; detail = meta.file; break;
+    case 'ADD_TIME':         desc = `Added ${meta.addedMinutes} min override`; detail = meta.teamName; break;
+    case 'STATUS_CHANGE':    desc = `Status: ${meta.fromStatus} → ${meta.toStatus}`; detail = meta.teamName; break;
+    case 'RESET_SESSION':    desc = 'Session fully reset'; detail = meta.teamName; break;
+    case 'LOGS_CLEARED':     desc = `Purged ${meta.purgedEntries} log entries`; break;
+    default:                 desc = log.action.replace(/_/g, ' '); break;
+  }
+  return { desc, detail };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+const AdminDashboard = () => {
+  const navigate = useNavigate();
+  const [stats, setStats] = useState<any>(null);
+  const [liveSessions, setLiveSessions] = useState<any[]>([]);
+  const [activityFeed, setActivityFeed] = useState<any[]>([]);
+  const [modal, setModal] = useState<ModalState>({ type: null });
+  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+
+  // Modal form state
+  const [minutesToAdd, setMinutesToAdd] = useState('15');
+  const [newStatus, setNewStatus] = useState('active');
+  const [resetProgress, setResetProgress] = useState(true);
+  const [resetTimer, setResetTimer] = useState(true);
+  const [, setTick] = useState(0);
+
+  const showToast = (msg: string, ok = true) => {
+    setToast({ msg, ok });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const fetchData = useCallback(async () => {
+    try {
+      const [statsRes, sessionsRes, feedRes] = await Promise.all([
+        api.get('/admin/dashboard'),
+        api.get('/admin/live-sessions'),
+        api.get('/admin/activity'),
+      ]);
+      setStats(statsRes.data.stats);
+      setLiveSessions(sessionsRes.data.sessions);
+      setActivityFeed(feedRes.data.feed);
+    } catch (err: any) {
+      if (err.response?.status === 401) navigate('/admin/login');
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    fetchData();
+    const dataInterval = setInterval(fetchData, 5000);
+    const tickInterval = setInterval(() => setTick(t => t + 1), 1000);
+    return () => { clearInterval(dataInterval); clearInterval(tickInterval); };
+  }, [fetchData]);
+
+  const closeModal = () => setModal({ type: null });
+
+  // ── Actions ──────────────────────────────────────────────────────────────
+  const handleAddTime = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api.post('/admin/add-time', {
+        teamId: modal.team?.teamId,
+        additionalMinutes: parseInt(minutesToAdd),
+      });
+      showToast(res.data.message);
+      closeModal(); fetchData();
+    } catch { showToast('Failed to add time.', false); }
+  };
+
+  const handleChangeStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api.patch(`/admin/team/${modal.team?.teamId}/status`, { newStatus });
+      showToast(res.data.message);
+      closeModal(); fetchData();
+    } catch { showToast('Failed to update status.', false); }
+  };
+
+  const handleResetSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api.post(`/admin/team/${modal.team?.teamId}/reset-session`, {
+        resetProgress, resetTimer, resetAttempts: true,
+      });
+      showToast(res.data.message);
+      closeModal(); fetchData();
+    } catch { showToast('Failed to reset session.', false); }
+  };
+
+  const handleClearLogs = async () => {
+    try {
+      const res = await api.delete('/admin/logs/clear');
+      showToast(res.data.message);
+      closeModal(); fetchData();
+    } catch { showToast('Failed to clear logs.', false); }
+  };
+
+  const handleExport = async () => {
+    const response = await api.get('/admin/export', { responseType: 'blob' });
+    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'event_mission_control.xlsx');
+    document.body.appendChild(link);
+    link.click();
+  };
+
+  if (!stats) return (
+    <div className="min-h-screen bg-dark-900 flex items-center justify-center text-amber-500 font-mono text-lg tracking-widest animate-pulse">
+      INITIALIZING MISSION CONTROL...
+    </div>
+  );
+
+  return (
+    <div className="retro-admin-dashboard admin-dashboard-shell min-h-screen bg-dark-900 text-gray-200 font-sans flex flex-col">
+      {/* Toast */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -30 }}
+            className={`responsive-toast fixed top-6 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-lg shadow-xl border text-sm font-semibold min-w-[320px] text-center ${
+              toast.ok ? 'bg-green-900/80 border-green-500/50 text-green-300' : 'bg-red-900/80 border-red-500/50 text-red-300'
+            }`}
+          >
+            {toast.msg}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Global Modal Overlay ─────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {modal.type && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              className="responsive-modal bg-dark-800 border border-amber-500/30 rounded-xl p-8 w-full max-w-md shadow-[0_0_40px_rgba(245,158,11,0.1)]"
+            >
+              <div className="flex justify-between items-start mb-6">
+                <div>
+                  <h2 className="text-lg font-black text-white tracking-wide">
+                    {modal.type === 'addTime' && '⏱ Inject Time Override'}
+                    {modal.type === 'changeStatus' && '⚙ Change Team Status'}
+                    {modal.type === 'resetSession' && '🔄 Reset Team Session'}
+                    {modal.type === 'clearLogs' && '🗑 Purge Operation Log'}
+                  </h2>
+                  {modal.team && <p className="text-amber-500 text-sm font-mono mt-1">Target: {modal.team.teamName}</p>}
+                </div>
+                <button onClick={closeModal} className="text-gray-500 hover:text-white transition-colors"><X size={20} /></button>
+              </div>
+
+              {/* Add Time Form */}
+              {modal.type === 'addTime' && (
+                <form onSubmit={handleAddTime} className="space-y-4">
+                  <div>
+                    <label className="text-xs text-gray-400 uppercase tracking-widest font-bold block mb-2">Minutes to Inject</label>
+                    <div className="flex gap-2 mb-3">
+                      {[5, 10, 15, 30].map(n => (
+                        <button key={n} type="button"
+                          onClick={() => setMinutesToAdd(n.toString())}
+                          className={`px-3 py-1.5 rounded text-sm font-bold border transition-colors ${minutesToAdd === n.toString() ? 'bg-amber-600/30 border-amber-500 text-amber-400' : 'border-dark-600 text-gray-400 hover:border-amber-500/50'}`}>
+                          +{n}m
+                        </button>
+                      ))}
+                    </div>
+                    <Input type="number" min="1" value={minutesToAdd} onChange={e => setMinutesToAdd(e.target.value)} required />
+                  </div>
+                  <div className="flex gap-3 justify-end pt-2">
+                    <Button type="button" variant="ghost" onClick={closeModal}>Cancel</Button>
+                    <Button type="submit" variant="primary">Deploy Override</Button>
+                  </div>
+                </form>
+              )}
+
+              {/* Change Status Form */}
+              {modal.type === 'changeStatus' && (
+                <form onSubmit={handleChangeStatus} className="space-y-4">
+                  <div>
+                    <label className="text-xs text-gray-400 uppercase tracking-widest font-bold block mb-3">New Status</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {STATUS_OPTIONS.map(s => (
+                        <button key={s} type="button"
+                          onClick={() => setNewStatus(s)}
+                          className={`px-3 py-2 rounded text-sm font-bold border capitalize transition-colors ${newStatus === s ? STATUS_COLORS[s] : 'border-dark-600 text-gray-500 hover:border-gray-500'}`}>
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex gap-3 justify-end pt-2">
+                    <Button type="button" variant="ghost" onClick={closeModal}>Cancel</Button>
+                    <Button type="submit" variant="primary">Apply Status</Button>
+                  </div>
+                </form>
+              )}
+
+              {/* Reset Session Form */}
+              {modal.type === 'resetSession' && (
+                <form onSubmit={handleResetSession} className="space-y-4">
+                  <div className="space-y-3 bg-dark-900/50 p-4 rounded-lg border border-dark-700">
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input type="checkbox" className="accent-amber-500 w-4 h-4" checked={resetTimer} onChange={e => setResetTimer(e.target.checked)} />
+                      <div>
+                        <div className="text-white font-semibold text-sm">Reset Timer</div>
+                        <div className="text-gray-500 text-xs">Fresh 60-minute window from now</div>
+                      </div>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input type="checkbox" className="accent-amber-500 w-4 h-4" checked={resetProgress} onChange={e => setResetProgress(e.target.checked)} />
+                      <div>
+                        <div className="text-white font-semibold text-sm">Clear All Progress</div>
+                        <div className="text-gray-500 text-xs">Removes files opened, solved, submissions</div>
+                      </div>
+                    </label>
+                  </div>
+                  <div className="flex items-start gap-2 text-xs text-amber-600/80 bg-amber-900/10 p-3 rounded border border-amber-900/30">
+                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                    <span>Score and attempt counts are always reset. Team must re-login after this.</span>
+                  </div>
+                  <div className="flex gap-3 justify-end pt-2">
+                    <Button type="button" variant="ghost" onClick={closeModal}>Cancel</Button>
+                    <Button type="submit" variant="danger">Execute Reset</Button>
+                  </div>
+                </form>
+              )}
+
+              {/* Clear Logs Confirm */}
+              {modal.type === 'clearLogs' && (
+                <div className="space-y-6">
+                  <div className="flex items-start gap-3 text-red-400 bg-red-900/10 p-4 rounded-lg border border-red-900/30">
+                    <AlertTriangle size={20} className="shrink-0 mt-0.5" />
+                    <p className="text-sm leading-relaxed">This will permanently delete all current operation log entries. A single "Logs Cleared" entry will be preserved. This action is irreversible.</p>
+                  </div>
+                  <div className="flex gap-3 justify-end">
+                    <Button type="button" variant="ghost" onClick={closeModal}>Cancel</Button>
+                    <Button type="button" variant="danger" onClick={handleClearLogs}>Purge All Logs</Button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── HEADER ────────────────────────────────────────────────────────── */}
+      <div className="admin-dashboard-header flex justify-between items-center px-6 py-4 border-b border-dark-700 bg-dark-900/80 backdrop-blur-sm sticky top-0 z-10">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/selection')} className="hover:bg-dark-800">
+            <ChevronLeft size={20} />
+          </Button>
+          <div>
+            <h1 className="text-xl font-black tracking-widest text-white uppercase italic">Mission <span className="text-amber-500">Control</span></h1>
+            <p className="text-gray-600 text-[10px] tracking-widest uppercase font-bold">Round 1 — Admin Command Center</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-green-500 font-mono flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse inline-block"/>LIVE</span>
+          <Button onClick={handleExport} variant="ghost" className="text-amber-500 border border-amber-500/20 hover:bg-amber-500/10 text-sm">
+            <Download size={14} className="mr-1.5"/> Report (.xlsx)
+          </Button>
+          <Button onClick={() => setModal({ type: 'clearLogs' })} variant="ghost" className="text-red-500 border border-red-500/20 hover:bg-red-500/10 text-sm">
+            <Trash2 size={14} className="mr-1.5"/> Purge Logs
+          </Button>
+          <Button onClick={() => { localStorage.clear(); navigate('/admin/login'); }} variant="danger" className="text-sm">Disengage</Button>
+        </div>
+      </div>
+
+      <div className="admin-dashboard-content flex flex-1 gap-0 overflow-hidden">
+        {/* ── LEFT: Stats + Activity Feed ──────────────────────────────────── */}
+        <div className="admin-dashboard-sidebar w-80 shrink-0 flex flex-col border-r border-dark-700 bg-dark-900/30 overflow-hidden">
+          {/* Stats */}
+          <div className="p-4 border-b border-dark-700 grid grid-cols-2 gap-3">
+            <div className="bg-dark-800 p-3 rounded-lg border border-dark-700">
+              <div className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1">Teams</div>
+              <div className="text-2xl font-black text-white">{stats.totalTeams}</div>
+            </div>
+            <div className="bg-dark-800 p-3 rounded-lg border border-dark-700">
+              <div className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1">Active</div>
+              <div className="text-2xl font-black text-green-400 flex items-center gap-1"><Activity size={16}/>{stats.activeTeamsCount}</div>
+            </div>
+            <div className="bg-dark-800 p-3 rounded-lg border border-dark-700">
+              <div className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1">Solves</div>
+              <div className="text-2xl font-black text-amber-400">{stats.correctSubmissions}</div>
+            </div>
+            <div className="bg-dark-800 p-3 rounded-lg border border-dark-700">
+              <div className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1">Wrong</div>
+              <div className="text-2xl font-black text-red-400">{stats.wrongSubmissions}</div>
+            </div>
+          </div>
+
+          {/* Activity Feed */}
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-dark-700 bg-dark-900/50">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-400">Operation Log</h3>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+            {activityFeed.length === 0 && (
+              <div className="text-center text-gray-600 text-xs py-8 tracking-wider">Log is clean.</div>
+            )}
+            {activityFeed.map((log: any) => {
+              const { desc, detail } = parseLog(log);
+              return (
+                <div key={log.id} className="border-l-2 border-dark-700 pl-3 py-2 hover:border-amber-500/40 transition-colors">
+                  <div className="flex justify-between items-center mb-0.5">
+                    <span className={`text-[10px] font-black uppercase tracking-wider ${log.actorType === 'ADMIN' ? 'text-red-500' : 'text-amber-500'}`}>
+                      {log.actorName}
+                    </span>
+                    <span className="text-[10px] text-gray-600 font-mono">{new Date(log.createdAt).toLocaleTimeString()}</span>
+                  </div>
+                  <div className="text-xs text-gray-300 font-medium leading-snug">{desc}</div>
+                  {detail && <div className="text-[10px] text-amber-600/70 font-mono mt-0.5 truncate">{detail}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── RIGHT: Live Sessions Grid ─────────────────────────────────────── */}
+        <div className="admin-dashboard-main flex-1 flex flex-col overflow-hidden">
+          <div className="admin-dashboard-section-heading px-6 py-3 border-b border-dark-700 bg-dark-800/30">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-amber-500">Live Team Tracking Grid</h3>
+          </div>
+          <div className="admin-dashboard-table-scroll flex-1 overflow-auto custom-scrollbar">
+            <table className="admin-dashboard-table w-full text-left">
+              <thead className="sticky top-0 bg-dark-900 z-[5]">
+                <tr className="border-b border-dark-700 text-[10px] uppercase tracking-widest text-gray-500">
+                  <th className="py-3 px-4">Team</th>
+                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-center">Score</th>
+                  <th className="py-3 px-4 text-center">Solved</th>
+                  <th className="py-3 px-4 text-center">Attempts</th>
+                  <th className="py-3 px-4 text-center">Time Left</th>
+                  <th className="py-3 px-4 text-center">Last Active</th>
+                  <th className="py-3 px-4 text-right">Controls</th>
+                </tr>
+              </thead>
+              <tbody>
+                {liveSessions.map((session: any) => {
+                  const msLeft = session.sessionEndTime ? new Date(session.sessionEndTime).getTime() - Date.now() : 0;
+                  const lastSeen = session.lastActivityAt
+                    ? Math.floor((Date.now() - new Date(session.lastActivityAt).getTime()) / 60000)
+                    : null;
+
+                  return (
+                    <tr key={session.teamId} className="border-b border-dark-800/80 hover:bg-dark-800/40 transition-colors group">
+                      <td className="py-4 px-4">
+                        <div className="font-black text-white capitalize">{session.teamName}</div>
+                        <div className="text-[10px] text-gray-600 font-mono"># {session.teamNumber}</div>
+                      </td>
+                      <td className="py-4 px-4 text-center">
+                        <span className={`px-2.5 py-1 rounded text-[10px] font-black uppercase tracking-wider border ${STATUS_COLORS[session.status] || STATUS_COLORS['idle']}`}>
+                          {session.status}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4 text-center font-mono text-amber-400 font-bold">{session.score}</td>
+                      <td className="py-4 px-4 text-center font-mono">
+                        <span className="text-white font-bold">{session.solvedCount}</span>
+                        <span className="text-gray-600 text-xs">/7</span>
+                      </td>
+                      <td className="py-4 px-4 text-center text-gray-400">{session.attempts}</td>
+                      <td className={`py-4 px-4 text-center font-mono text-sm font-bold ${
+                        !session.sessionEndTime ? 'text-gray-600' :
+                        msLeft <= 0 ? 'text-gray-600' :
+                        msLeft < 300000 ? 'text-red-500 animate-pulse' :
+                        'text-white'
+                      }`}>
+                        {session.sessionEndTime ? formatTimeLeft(msLeft) : '—'}
+                      </td>
+                      <td className="py-4 px-4 text-center text-xs text-gray-500">
+                        {lastSeen !== null ? (lastSeen === 0 ? 'just now' : `${lastSeen}m ago`) : '—'}
+                      </td>
+                      <td className="py-4 px-4 text-right">
+                        <div className="flex items-center gap-2 justify-end opacity-70 group-hover:opacity-100 transition-opacity">
+                          <button
+                            title="Add Time"
+                            onClick={() => { setMinutesToAdd('15'); setModal({ type: 'addTime', team: session }); }}
+                            className="p-1.5 rounded hover:bg-amber-600/20 text-amber-500 border border-amber-600/30 hover:border-amber-500 transition-colors"
+                          ><Plus size={13} /></button>
+                          <button
+                            title="Change Status"
+                            onClick={() => { setNewStatus(session.status); setModal({ type: 'changeStatus', team: session }); }}
+                            className="p-1.5 rounded hover:bg-blue-600/20 text-blue-400 border border-blue-600/30 hover:border-blue-400 transition-colors"
+                          ><ChevronDown size={13} /></button>
+                          <button
+                            title="Reset Session"
+                            onClick={() => { setResetProgress(true); setResetTimer(true); setModal({ type: 'resetSession', team: session }); }}
+                            className="p-1.5 rounded hover:bg-red-600/20 text-red-400 border border-red-600/30 hover:border-red-400 transition-colors"
+                          ><RotateCcw size={13} /></button>
+                          <button
+                            title="Block / Unblock"
+                            onClick={async () => {
+                              const toggleTo = session.status === 'blocked' ? 'active' : 'blocked';
+                              try {
+                                const r = await api.patch(`/admin/team/${session.teamId}/status`, { newStatus: toggleTo });
+                                showToast(r.data.message);
+                                fetchData();
+                              } catch { showToast('Failed.', false); }
+                            }}
+                            className={`p-1.5 rounded transition-colors border ${session.status === 'blocked' ? 'bg-orange-600/20 text-orange-400 border-orange-500/50 hover:border-orange-400' : 'hover:bg-orange-600/20 text-gray-500 border-dark-600 hover:border-orange-500/50 hover:text-orange-400'}`}
+                          ><ShieldOff size={13} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;

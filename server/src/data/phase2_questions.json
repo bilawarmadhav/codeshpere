@@ -1,0 +1,486 @@
+{
+  "phase": 2,
+  "title": "CodeSphere Phase 2 Quiz",
+  "type": "mcq",
+  "timeLimitMinutes": 45,
+  "totalQuestions": 30,
+  "autoAdvanceOnAnswer": true,
+  "randomizeQuestionOrder": false,
+  "randomizeOptionOrder": false,
+  "pressureMode": {
+    "enabled": true,
+    "startsWhenMinutesLeft": 15,
+    "stages": [
+      {
+        "fromMinutesLeft": 15,
+        "toMinutesLeft": 10,
+        "color": "orange",
+        "effect": "slow-pulse"
+      },
+      {
+        "fromMinutesLeft": 10,
+        "toMinutesLeft": 5,
+        "color": "orange-red",
+        "effect": "medium-pulse"
+      },
+      {
+        "fromMinutesLeft": 5,
+        "toMinutesLeft": 0,
+        "color": "red",
+        "effect": "strong-pulse"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": 1,
+      "phase": 2,
+      "question": "What is the output?\\nconsole.log(\"2\" * \"3\");",
+      "options": [
+        "\"6\"",
+        "6",
+        "\"23\"",
+        "NaN"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "easy",
+      "topic": "javascript_output"
+    },
+    {
+      "id": 2,
+      "phase": 2,
+      "question": "A queue contains: [10, 20, 30]. After one dequeue and one enqueue(40), what is the queue?",
+      "options": [
+        "[20, 30, 40]",
+        "[10, 20, 40]",
+        "[30, 40]",
+        "[10, 30, 40]"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "easy",
+      "topic": "queue_logic"
+    },
+    {
+      "id": 3,
+      "phase": 2,
+      "question": "Which number comes next?\\n4, 6, 9, 13, ?",
+      "options": [
+        "16",
+        "17",
+        "18",
+        "19"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "easy",
+      "topic": "pattern"
+    },
+    {
+      "id": 4,
+      "phase": 2,
+      "question": "What is the output?\\nprint(\"Hello\"[-1])",
+      "options": [
+        "H",
+        "o",
+        "Error",
+        "\"\""
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "easy",
+      "topic": "python_output"
+    },
+    {
+      "id": 5,
+      "phase": 2,
+      "question": "Stack operations: Push(1), Push(2), Pop(), Push(3). What is the top element now?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "0"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "easy",
+      "topic": "stack_logic"
+    },
+    {
+      "id": 6,
+      "phase": 2,
+      "question": "What is the result?\\nint x = 5;\\nprintf(\"%d\", x * x++);",
+      "options": [
+        "25",
+        "30",
+        "Undefined Behavior",
+        "20"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "easy",
+      "topic": "c_output"
+    },
+    {
+      "id": 7,
+      "phase": 2,
+      "question": "What is the binary representation of 9?",
+      "options": [
+        "1001",
+        "1010",
+        "1101",
+        "1111"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "easy",
+      "topic": "binary"
+    },
+    {
+      "id": 8,
+      "phase": 2,
+      "question": "What value gets printed?\\nint arr[5] = {10,20,30,40,50};\\nprintf(\"%d\", *(arr+3));",
+      "options": [
+        "20",
+        "30",
+        "40",
+        "50"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "easy",
+      "topic": "pointer_array"
+    },
+    {
+      "id": 9,
+      "phase": 2,
+      "question": "Which number comes next?\\n1, 1, 2, 2, 3, 3, ?",
+      "options": [
+        "3",
+        "4",
+        "4,4",
+        "4"
+      ],
+      "correctAnswer": 3,
+      "correctOption": "D",
+      "difficulty": "easy",
+      "topic": "pattern"
+    },
+    {
+      "id": 10,
+      "phase": 2,
+      "question": "What is the output?\\nconsole.log(true + true);",
+      "options": [
+        "2",
+        "true",
+        "false",
+        "NaN"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "easy",
+      "topic": "javascript_output"
+    },
+    {
+      "id": 11,
+      "phase": 2,
+      "question": "What is the output?\\nconsole.log([] + []);",
+      "options": [
+        "[]",
+        "\"\"",
+        "0",
+        "undefined"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "medium",
+      "topic": "javascript_output"
+    },
+    {
+      "id": 12,
+      "phase": 2,
+      "question": "Which number comes next?\\n5, 10, 8, 16, 14, ?",
+      "options": [
+        "28",
+        "30",
+        "24",
+        "20"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "medium",
+      "topic": "pattern"
+    },
+    {
+      "id": 13,
+      "phase": 2,
+      "question": "Binary search is used on an array of size 16. In the worst case, what is the maximum number of comparisons needed?",
+      "options": [
+        "4",
+        "8",
+        "16",
+        "5"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "medium",
+      "topic": "binary_search"
+    },
+    {
+      "id": 14,
+      "phase": 2,
+      "question": "What is the output?\\na = [1,2,3]\\na.append([4,5])\\nprint(len(a))",
+      "options": [
+        "4",
+        "5",
+        "3",
+        "Error"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "medium",
+      "topic": "python_list"
+    },
+    {
+      "id": 15,
+      "phase": 2,
+      "question": "A stack is [5,10,15]. After Pop, Pop — what remains?",
+      "options": [
+        "[5]",
+        "[10]",
+        "[15]",
+        "[]"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "medium",
+      "topic": "stack_logic"
+    },
+    {
+      "id": 16,
+      "phase": 2,
+      "question": "What is the output?\\nconsole.log(0 === false);",
+      "options": [
+        "true",
+        "false",
+        "error",
+        "undefined"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "medium",
+      "topic": "javascript_output"
+    },
+    {
+      "id": 17,
+      "phase": 2,
+      "question": "Which number comes next?\\n2, 3, 5, 9, 17, ?",
+      "options": [
+        "33",
+        "25",
+        "30",
+        "31"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "medium",
+      "topic": "pattern"
+    },
+    {
+      "id": 18,
+      "phase": 2,
+      "question": "What is the output?\\nint x = 4;\\nprintf(\"%d\", x >> 1);",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "medium",
+      "topic": "bitwise"
+    },
+    {
+      "id": 19,
+      "phase": 2,
+      "question": "What mainly happens when inserting a node at the head of a linked list?",
+      "options": [
+        "All elements are shifted",
+        "A full traversal is required",
+        "Only pointer references are updated",
+        "The list must be sorted first"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "medium",
+      "topic": "linked_list"
+    },
+    {
+      "id": 20,
+      "phase": 2,
+      "question": "What is the output?\\nprint(bool(\"False\"))",
+      "options": [
+        "False",
+        "True",
+        "Error",
+        "None"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "medium",
+      "topic": "python_bool"
+    },
+    {
+      "id": 21,
+      "phase": 2,
+      "question": "Which number comes next?\\n1, 3, 6, 10, 15, ?",
+      "options": [
+        "18",
+        "20",
+        "21",
+        "25"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "medium",
+      "topic": "pattern"
+    },
+    {
+      "id": 22,
+      "phase": 2,
+      "question": "What is the output?\\nconsole.log(\"5\" - 2);",
+      "options": [
+        "\"3\"",
+        "3",
+        "NaN",
+        "\"52\""
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "medium",
+      "topic": "javascript_output"
+    },
+    {
+      "id": 23,
+      "phase": 2,
+      "question": "What is the output?\\nconsole.log([1,2] == \"1,2\");",
+      "options": [
+        "true",
+        "false",
+        "error",
+        "undefined"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "hard",
+      "topic": "javascript_output"
+    },
+    {
+      "id": 24,
+      "phase": 2,
+      "question": "Which number comes next?\\n2, 6, 7, 21, 22, ?",
+      "options": [
+        "44",
+        "66",
+        "23",
+        "42"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "hard",
+      "topic": "pattern"
+    },
+    {
+      "id": 25,
+      "phase": 2,
+      "question": "Binary search is performed on 31 elements. In the worst case, how many steps are needed?",
+      "options": [
+        "4",
+        "5",
+        "6",
+        "31"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "hard",
+      "topic": "binary_search"
+    },
+    {
+      "id": 26,
+      "phase": 2,
+      "question": "What is the output?\\nint x = 3;\\nprintf(\"%d\", x << 3);",
+      "options": [
+        "12",
+        "18",
+        "24",
+        "9"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "hard",
+      "topic": "bitwise"
+    },
+    {
+      "id": 27,
+      "phase": 2,
+      "question": "What is the time complexity of traversing a linked list of n nodes?",
+      "options": [
+        "O(1)",
+        "O(log n)",
+        "O(n)",
+        "O(n^2)"
+      ],
+      "correctAnswer": 2,
+      "correctOption": "C",
+      "difficulty": "hard",
+      "topic": "linked_list"
+    },
+    {
+      "id": 28,
+      "phase": 2,
+      "question": "What is the output?\\nprint([] == False)",
+      "options": [
+        "True",
+        "False",
+        "Error",
+        "None"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "hard",
+      "topic": "python_output"
+    },
+    {
+      "id": 29,
+      "phase": 2,
+      "question": "A stack performs: Push 1, Push 2, Push 3, Push 4, Pop, Pop, Push 5. What is the final stack?",
+      "options": [
+        "[1,2,5]",
+        "[1,2,3,5]",
+        "[1,2,5]",
+        "[5]"
+      ],
+      "correctAnswer": 0,
+      "correctOption": "A",
+      "difficulty": "hard",
+      "topic": "stack_logic"
+    },
+    {
+      "id": 30,
+      "phase": 2,
+      "question": "Which number comes next?\\n1, 2, 6, 24, 120, ?",
+      "options": [
+        "600",
+        "720",
+        "840",
+        "960"
+      ],
+      "correctAnswer": 1,
+      "correctOption": "B",
+      "difficulty": "hard",
+      "topic": "pattern"
+    }
+  ]
+}

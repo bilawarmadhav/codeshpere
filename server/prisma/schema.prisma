@@ -1,0 +1,167 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Team {
+  id           String   @id @default(cuid())
+  teamName     String   @unique
+  teamNumber   Int      @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  session     TeamSession?
+  submissions Submission[]
+  progress    TeamFileProgress[]
+  accessAttempts FileAccessAttempt[]
+  
+  // Phase 2 Fields
+  phase2Status      String    @default("locked") // locked | open | in_progress | submitted | expired
+  phase2Score       Int       @default(0)
+  phase2StartedAt   DateTime?
+  phase2SubmittedAt DateTime?
+  
+  phase2Attempt Phase2Attempt?
+}
+
+model FileNode {
+  id           String   @id @default(cuid())
+  fileName     String   @unique
+  displayName  String
+  isReal       Boolean  @default(true)
+  openPassword String   @unique
+  contentType  String   // "text" | "code" | "pattern" | "fake"
+  clueContent  String?
+  fakeContent  String?
+  hint         String?
+  nextPassword String?
+  points       Int      @default(10)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  acceptedAnswers AcceptedAnswer[]
+  submissions     Submission[]
+  progress        TeamFileProgress[]
+  accessAttempts  FileAccessAttempt[]
+}
+
+model AcceptedAnswer {
+  id               String   @id @default(cuid())
+  fileId           String
+  file             FileNode @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  answerText       String
+  normalizedAnswer String
+}
+
+model TeamSession {
+  id                         String   @id @default(cuid())
+  teamId                     String   @unique
+  team                       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  startedAt                  DateTime @default(now())
+  sessionEndTime             DateTime?
+  lastActivityAt             DateTime @default(now())
+  endedAt                    DateTime?
+  phaseCompleted             Boolean  @default(false)
+  phase                      String   @default("PHASE1") // PHASE1 | PHASE2
+  status                     String   @default("active") // active | idle | expired | completed | blocked | reset
+  currentScore               Int      @default(0)
+  totalWrongPasswordAttempts Int      @default(0)
+  totalWrongAnswerAttempts   Int      @default(0)
+  hintsUsed                  Int      @default(0)
+}
+
+model FileAccessAttempt {
+  id              String   @id @default(cuid())
+  teamId          String
+  team            Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  fileId          String
+  file            FileNode @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  enteredPassword String
+  wasCorrect      Boolean
+  createdAt       DateTime @default(now())
+}
+
+model Submission {
+  id               String   @id @default(cuid())
+  teamId           String
+  team             Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  fileId           String
+  file             FileNode @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  submittedAnswer  String
+  normalizedAnswer String
+  wasCorrect       Boolean
+  pointsAwarded    Int      @default(0)
+  phase            String   @default("PHASE1") // PHASE1 | PHASE2
+  createdAt        DateTime @default(now())
+}
+
+model TeamFileProgress {
+  id         String   @id @default(cuid())
+  teamId     String
+  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  fileId     String
+  file       FileNode @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  openedAt   DateTime?
+  solvedAt   DateTime?
+  isOpened   Boolean  @default(false)
+  isSolved   Boolean  @default(false)
+  attempts   Int      @default(0)
+  usedHint   Boolean  @default(false)
+  phase      String   @default("PHASE1") // PHASE1 | PHASE2
+
+  @@unique([teamId, fileId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorType  String   // "ADMIN" | "TEAM" | "SYSTEM"
+  actorId    String?
+  action     String
+  metadata   String?  // JSON string
+  phase      String   @default("PHASE1") // PHASE1 | PHASE2
+  createdAt  DateTime @default(now())
+}
+
+model Phase2Attempt {
+  id            String   @id @default(cuid())
+  teamId        String   @unique
+  team          Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  startedAt     DateTime @default(now())
+  endsAt        DateTime
+  submittedAt   DateTime?
+  status        String   @default("in_progress") // in_progress | submitted | expired
+  score         Int      @default(0)
+  attempted     Int      @default(0)
+  unanswered    Int      @default(30)
+  answers       Phase2Answer[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Phase2Answer {
+  id             String   @id @default(cuid())
+  attemptId      String
+  attempt        Phase2Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId     Int
+  selectedOption String?  // A | B | C | D
+  isCorrect      Boolean  @default(false)
+  isLocked       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@unique([attemptId, questionId])
+}
