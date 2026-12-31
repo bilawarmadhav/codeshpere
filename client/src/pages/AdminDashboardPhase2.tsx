@@ -23,8 +23,6 @@ const STATUS_COLORS: Record<string, string> = {
   blocked:   'bg-orange-600/20 text-orange-400 border-orange-500/40',
   reset:     'bg-purple-500/20 text-purple-400 border-purple-500/40',
 };
-const STATUS_OPTIONS = ['active', 'idle', 'expired', 'completed', 'blocked', 'reset'];
-
 // ─── Modal types ──────────────────────────────────────────────────────────────
 type ModalType = 'addTime' | 'resetSession' | 'changeStatus' | 'clearLogs' | null;
 
@@ -296,7 +294,7 @@ const AdminDashboardPhase2 = () => {
       {/* ── HEADER ────────────────────────────────────────────────────────── */}
       <div className="admin-dashboard-header flex justify-between items-center px-6 py-4 border-b border-dark-700 bg-dark-900/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/selection')} className="hover:bg-dark-800">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/admin/selection')} className="h-10 w-10 !p-0 hover:bg-dark-800">
             <ChevronLeft size={20} />
           </Button>
           <div>

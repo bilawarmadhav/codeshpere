@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Timer, ChevronLeft, ChevronRight, LayoutGrid, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
 import api from '../utils/axios';
 import { Button } from '../components/ui/Button';
 import { usePhaseGuard } from '../hooks/usePhaseGuard';
@@ -139,8 +139,6 @@ const Phase2Quiz = () => {
 
   const currentQuestion = questions[currentIndex];
   const isAnswered = !!answeredIds[currentQuestion?.id];
-  const hasMultipleQuestions = questions.length > 0;
-
   // Pressure Mode Logic
   const minutesLeft = timeLeft ? timeLeft / 60000 : 45;
   let timerColorClass = 'text-blue-400';

@@ -19,11 +19,7 @@ const runCodeSandboxed = (code: string): Promise<{ output: string; error: string
       resolve({ output: '', error: 'Execution timeout (5s). Infinite loop suspected.' });
     }, 5000);
 
-    const iframeWindow = iframe.contentWindow as any;
-
     // Build a message channel to receive logs & return values
-    const logs: string[] = [];
-
     const html = `
       <script>
         // Override console.log to capture output

@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Unlock, Zap, Brain } from 'lucide-react';
+import { Lock, Unlock, Zap } from 'lucide-react';
 import api from '../utils/axios';
 import RetroBackground from '../components/RetroBackground';
 

@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
-import { Trophy, CheckCircle, XCircle, Clock, BarChart3, RotateCcw } from 'lucide-react';
+import { Trophy, CheckCircle, Clock, BarChart3 } from 'lucide-react';
 import api from '../utils/axios';
 
 const Phase2Result = () => {

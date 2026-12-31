@@ -294,7 +294,7 @@ const AdminDashboard = () => {
       {/* ── HEADER ────────────────────────────────────────────────────────── */}
       <div className="admin-dashboard-header flex justify-between items-center px-6 py-4 border-b border-dark-700 bg-dark-900/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/selection')} className="hover:bg-dark-800">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/admin/selection')} className="h-10 w-10 !p-0 hover:bg-dark-800">
             <ChevronLeft size={20} />
           </Button>
           <div>
